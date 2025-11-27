@@ -46,7 +46,6 @@ int isDateExist(char* empId, char* date);
 
 // Ham nhap lieu an toan
 void nhapChuoi(char* prompt, char* outStr, int size);
-// FIX: Ham moi kiem tra Ma NV (T? l?p l?i cho d?n khi nh?p dúng d?nh d?ng)
 void nhapMaNV(char* prompt, char* outStr, int size);
 void nhapTenNhanVien(char* prompt, char* outStr, int size);
 void enterPosition(char* prompt, char* outStr, int size);
@@ -161,6 +160,7 @@ void removeNewline(char* str) {
 void nhapChuoi(char* prompt, char* outStr, int size) {
     while(1) {
         printf("%s", prompt);
+        fflush(stdin); // FIX: Quan trong de tranh troi lenh
         fgets(outStr, size, stdin);
         removeNewline(outStr);
         if(strlen(outStr) > 0) break;
@@ -168,11 +168,11 @@ void nhapChuoi(char* prompt, char* outStr, int size) {
     }
 }
 
-// FIX: Ham nhap Ma NV (tu lap lai khi bi loi dinh dang)
+// FIX: Ham nhap Ma NV (T? l?p l?i khi l?i d?nh d?ng, và dã có fflush(stdin))
 void nhapMaNV(char* prompt, char* outStr, int size) {
     while(1) {
         printf("%s", prompt);
-        fflush(stdin); // Clear input buffer truoc khi nhap
+        fflush(stdin); // FIX: Clear input buffer truoc khi nhap, CHONG TROI LENH!
         fgets(outStr, size, stdin);
         removeNewline(outStr);
 
@@ -184,7 +184,6 @@ void nhapMaNV(char* prompt, char* outStr, int size) {
         // Kiem tra ky tu: Chi cho phep chu, so, va gach ngang/duoi
         int isValid = 1;
         for(int i = 0; i < strlen(outStr); i++) {
-            // FIX: Bo sung kiem tra isalnum
             if(!isalnum(outStr[i]) && outStr[i] != '-' && outStr[i] != '_') {
                 isValid = 0;
                 break;
@@ -192,7 +191,7 @@ void nhapMaNV(char* prompt, char* outStr, int size) {
         }
 
         if (!isValid) {
-            // FIX: In ra thong bao loi va tiep tuc vong lap
+            // Bao loi chi tiet va tiep tuc vong lap
             TextColor(MAU_LOI); printf("\t >> Loi: Ma NV chi duoc chua chu cai, so, -, _\n"); TextColor(MAU_TRANG);
             continue; // Tiep tuc vong lap de nhap lai
         }
@@ -201,7 +200,7 @@ void nhapMaNV(char* prompt, char* outStr, int size) {
     }
 }
 
-// Ham nhap ten nhan vien (Logic ban dau da kha tot, giu nguyen)
+// Ham nhap ten nhan vien (Da co fflush(stdin))
 void nhapTenNhanVien(char* prompt, char* outStr, int size) {
     while(1) {
         printf("%s", prompt);
@@ -243,7 +242,7 @@ void nhapTenNhanVien(char* prompt, char* outStr, int size) {
     }
 }
 
-// Ham nhap Chuc vu (Giu nguyên logic cua hàm enterPosition dã có, dam bao không de trong)
+// Ham nhap Chuc vu (Da co fflush(stdin))
 void enterPosition(char* prompt, char* outStr, int size) {
     while(1) {
         printf("%s", prompt);
@@ -260,13 +259,10 @@ void enterPosition(char* prompt, char* outStr, int size) {
 
         for(int i = 0; i < strlen(outStr); i++) {
             char c = outStr[i];
-
-            if(isalnum(c) || c == ' ') {
-            }
-            else if (c == '.' || c == ',' || c == '-' || c == '(' || c == ')' ||
-                     c == '/' || c == '&' || c == '+' || c == '#' || c == '@') {
-            }
-            else {
+            // Chi cho phep chu, so va mot so ky tu dac biet
+            if(!isalnum(c) && c != ' ' && c != '.' && c != ',' && c != '-' &&
+               c != '(' && c != ')' && c != '/' && c != '&' && c != '+' && c != '#' && c != '@')
+            {
                 isValid = 0;
                 break;
             }
@@ -281,7 +277,7 @@ void enterPosition(char* prompt, char* outStr, int size) {
     }
 }
 
-// Ham nhap so long duong (kiem tra > 0)
+// Ham nhap so long duong (Da co fflush(stdin))
 long nhapSoLong(char* prompt) {
     char buffer[50];
     long number;
@@ -311,7 +307,7 @@ long nhapSoLong(char* prompt) {
     }
 }
 
-// Ham nhap so nguyen (kiem tra >= 0)
+// Ham nhap so nguyen (Da co fflush(stdin))
 int nhapSoNguyen(char* prompt) {
     char buffer[50];
     int number;
@@ -434,9 +430,9 @@ void AddEmployee() {
     system("cls");
     TextColor(MAU_CANHBAO); printf("\n\t === THEM NHAN VIEN MOI ===\n"); TextColor(MAU_TRANG);
 
-    // FIX: Tách vi?c ki?m tra trùng l?p ra kh?i hàm nhapMaNV
+    // 1. Nhap Ma NV va kiem tra dinh dang & trung lap
     while (1) {
-        // Ham nhapMaNV da dam bao khong de trong va dung dinh dang
+        // nhapMaNV tu lo viec kiem tra dinh dang va lap lai
         nhapMaNV("\t Nhap Ma NV: ", nv.id, sizeof(nv.id));
 
         if (findEmployeeIndex(nv.id) != -1) {
@@ -446,24 +442,19 @@ void AddEmployee() {
         }
     }
 
-    // Nhap Ten NV
+    // 2. Nhap Ten NV
     nhapTenNhanVien("\t Nhap Ten NV: ", nv.name, sizeof(nv.name));
 
-    // Nhap Chuc vu
+    // 3. Nhap Chuc vu
     enterPosition("\t Nhap Chuc vu: ", nv.position, sizeof(nv.position));
 
-    // Nhap Luong co ban (kiem tra > 0)
+    // 4. Nhap Luong co ban (kiem tra > 0)
     nv.baseSalary = nhapSoLong("\t Nhap Luong co ban (VND): ");
 
-    // Nhap So ngay cong (kiem tra > 0)
-    nv.workDays = -1; // reset truoc khi nhap
-    while (nv.workDays <= 0) {
-        nv.workDays = nhapSoNguyen("\t Nhap So ngay cong (Work Days): ");
-        if (nv.workDays <= 0) {
-            TextColor(MAU_LOI); printf("\t >> Loi: So ngay cong phai la so duong (> 0)!\n"); TextColor(MAU_TRANG);
-        }
-    }
-
+    // 5. Nhap So ngay cong (kiem tra >= 0, sau do se duoc tang len khi cham cong)
+    // Khoi tao ngay cong bang 0 cho nhan vien moi
+    nv.workDays = nhapSoNguyen("\t Nhap So ngay cong ban dau (Work Days >= 0): ");
+    
     employees[empCount] = nv;
     empCount++;
 
@@ -494,6 +485,9 @@ void UpdateEmployee() {
 
     // Nhap Luong co ban MOI (kiem tra > 0)
     employees[index].baseSalary = nhapSoLong("\t Nhap Luong MOI (VND): ");
+
+    // Cap nhat ngay cong (cho phep nhap lai)
+    employees[index].workDays = nhapSoNguyen("\t Cap nhat So ngay cong (Work Days >= 0): ");
 
     TextColor(MAU_THANHCONG); printf("\t >> Cap nhat ho so nhan vien thanh cong.\n"); TextColor(MAU_TRANG);
     Sleep(1000);
@@ -528,7 +522,17 @@ void DeleteEmployee() {
         }
         empCount--;
 
-        TextColor(MAU_THANHCONG); printf("\t >> Xoa nhan vien %s thanh cong!\n", id); TextColor(MAU_TRANG);
+        // Xoa cac ban ghi cham cong lien quan
+        int newTimeSheetCount = 0;
+        for (int i = 0; i < timeSheetCount; i++) {
+            if (strcmp(timeSheets[i].empId, id) != 0) {
+                timeSheets[newTimeSheetCount] = timeSheets[i];
+                newTimeSheetCount++;
+            }
+        }
+        timeSheetCount = newTimeSheetCount;
+
+        TextColor(MAU_THANHCONG); printf("\t >> Xoa nhan vien %s va du lieu cham cong lien quan thanh cong!\n", id); TextColor(MAU_TRANG);
     } else {
         TextColor(MAU_CANHBAO); printf("\t >> Huy thao tac xoa.\n"); TextColor(MAU_TRANG);
     }
@@ -537,7 +541,7 @@ void DeleteEmployee() {
 
 void DisplayList() {
     char moneyStr[30];
-    int pageSize = 2; // Su dung define
+    int pageSize = 2; 
     int totalPages = (empCount + pageSize - 1) / pageSize;
     char input[10];
 
@@ -545,7 +549,7 @@ void DisplayList() {
     if (empCount == 0) {
         TextColor(MAU_LOI); printf("\n\t >> Danh sach nhan vien hien dang trong.\n"); TextColor(MAU_TRANG);
         printf("\n\t Nhan Enter de quay lai menu...");
-        fflush(stdin); // FIX: them fflush(stdin)
+        fflush(stdin); 
         getchar();
         return;
     }
@@ -582,8 +586,8 @@ void DisplayList() {
         printf("\n\t === LUA CHON ===\n");
         printf("\t [N] Trang tiep theo");
         if (currentPage > 1) printf(" | [P] Trang truoc");
-        printf(" | [D] Trang dau"); // Luon hien thi (D)
-        printf(" | [C] Trang cuoi"); // Luon hien thi (C)
+        printf(" | [D] Trang dau"); 
+        printf(" | [C] Trang cuoi"); 
         printf("\n\t [T] Nhap so trang cu the | [Q] Thoat\n");
 
         printf("\t Nhap lua chon: ");
@@ -798,9 +802,16 @@ void TimeKeeping() {
         TextColor(MAU_LOI); printf("\t >> Loi: Dinh dang ngay khong hop le! Su dung dd/mm/yyyy\n"); TextColor(MAU_TRANG);
     }
 
-    // Kiem tra trung lap cham cong
+    // Kiem tra trung lap cham cong (Cung mot ngay khong cham cong hai lan)
     if (isDateExist(empId, date)) {
         TextColor(MAU_LOI); printf("\t >> Loi: Nhan vien %s da duoc cham cong vao ngay %s!\n", empId, date); TextColor(MAU_TRANG);
+        Sleep(1500);
+        return;
+    }
+    
+    // Kiem tra so luong TimeSheet
+    if (timeSheetCount >= 1000) {
+        TextColor(MAU_LOI); printf("\t >> Loi: Bo nho luu tru lich su cham cong da day! (Max 1000)\n"); TextColor(MAU_TRANG);
         Sleep(1500);
         return;
     }
@@ -840,14 +851,21 @@ void ViewWorkReport() {
     // Hien thi lich su cham cong
     printf("\n\t Lich su cham cong (Chi hien thi cac ngay da cham cong):\n");
     int count = 0;
-    TextColor(MAU_CHINH);
-    printf("\t +-------+---------------+\n");
-    printf("\t | %-5s | %-13s |\n", "STT", "Ngay Cham Cong");
-    printf("\t +-------+---------------+\n");
-    TextColor(MAU_TRANG);
+    
+    // FIX: Tinh tong luong de hien thi thong tin tong quan
+    totalSalary = employees[index].baseSalary * employees[index].workDays;
 
+    // Chi hien thi bang neu co du lieu
     for (int i = 0; i < timeSheetCount; i++) {
         if (strcmp(timeSheets[i].empId, id) == 0) {
+            if (count == 0) {
+                // Chi in header khi bat dau co du lieu hop le
+                TextColor(MAU_CHINH);
+                printf("\t +-------+---------------+\n");
+                printf("\t | %-5s | %-13s |\n", "STT", "Ngay Cham Cong");
+                printf("\t +-------+---------------+\n");
+                TextColor(MAU_TRANG);
+            }
             printf("\t | %-5d | %-13s |\n", count + 1, timeSheets[i].date);
             printf("\t +-------+---------------+\n");
             count++;
@@ -855,13 +873,12 @@ void ViewWorkReport() {
     }
 
     if (count == 0) {
-        printf("\t >> Chua co lich su cham cong\n");
+        TextColor(MAU_LOI);
+        printf("\t >> Chua co lich su cham cong.\n");
+        TextColor(MAU_TRANG);
     }
-
-    // Tinh tong luong (Gia su Luong = Luong co ban * Ngay cong)
-    totalSalary = employees[index].baseSalary * employees[index].workDays;
+    
     formatNumber(employees[index].baseSalary, moneyStr);
-
     char totalSalaryStr[30];
     formatNumber(totalSalary, totalSalaryStr);
 
